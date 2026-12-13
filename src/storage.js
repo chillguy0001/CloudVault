@@ -1,4 +1,4 @@
-import { supabase, config } from './supabase'
+import { supabase, config, noteActivity } from './supabase'
 import { displayName, storageName, maxSize, maxTotal } from './fileNames.mjs'
 
 const bucket = 'cloudvault'
@@ -24,6 +24,7 @@ export async function listFiles(uid) {
     }
     if (data.length < limit) break
   }
+  noteActivity()
   return files.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
 }
 
@@ -52,15 +53,18 @@ export async function uploadFile(uid, file, used, onProgress) {
     }
     req.send(file)
   })
+  noteActivity()
 }
 
 export async function downloadFile(key) {
   const { data, error } = await vault().download(key)
   if (error) throw error
+  noteActivity()
   return data
 }
 
 export async function deleteFile(key) {
   const { data, error } = await vault().remove([key])
   if (error || !data?.length) throw Error('Delete failed')
+  noteActivity()
 }

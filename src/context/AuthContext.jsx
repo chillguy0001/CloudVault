@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { AuthContext } from './useAuth'
-import { supabase } from '../supabase'
+import { supabase, noteActivity } from '../supabase'
 
 function profile(session) {
   const user = session?.user
@@ -15,11 +15,20 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!supabase) return
+    let timer
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(profile(session))
       setLoading(false)
+      // Defer the RPC until Supabase Auth releases its session lock.
+      clearTimeout(timer)
+      if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        timer = setTimeout(noteActivity, 0)
+      }
     })
-    return () => data.subscription.unsubscribe()
+    return () => {
+      clearTimeout(timer)
+      data.subscription.unsubscribe()
+    }
   }, [])
 
   async function login(email, password) {
